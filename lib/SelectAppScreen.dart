@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'SettingScreen.dart';
 
 class SelectAppScreen extends StatelessWidget {
   @override
@@ -19,6 +20,10 @@ class SelectAppScreen extends StatelessWidget {
             child: ElevatedButton(
               onPressed: () {
                 // 배달의 민족 앱 실행 로직
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => SettingScreen()),
+                );
               },
               style: ElevatedButton.styleFrom(
                 textStyle: TextStyle(
@@ -42,6 +47,10 @@ class SelectAppScreen extends StatelessWidget {
             child: ElevatedButton(
               onPressed: () {
                 // 쿠팡이츠 앱 실행 로직
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => SettingScreen()),
+                );
               },
               style: ElevatedButton.styleFrom(
                 textStyle: TextStyle(
@@ -65,6 +74,10 @@ class SelectAppScreen extends StatelessWidget {
             child: ElevatedButton(
               onPressed: () {
                 // 요기요 앱 실행 로직
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => SettingScreen()),
+                );
               },
               style: ElevatedButton.styleFrom(
                 textStyle: TextStyle(
