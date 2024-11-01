@@ -2,8 +2,15 @@ import 'dart:developer';
 import 'package:dash_bubble/dash_bubble.dart';
 import 'package:flutter/material.dart';
 
-class ReductionScreen extends StatelessWidget {
+class ReductionScreen extends StatefulWidget {
   const ReductionScreen({Key? key}) : super(key: key);
+
+  @override
+  _ReductionScreenState createState() => _ReductionScreenState();
+}
+
+class _ReductionScreenState extends State<ReductionScreen> {
+  bool _isBubbleActive = false; // 버블 활성화 상태 관리
 
   @override
   Widget build(BuildContext context) {
@@ -13,8 +20,17 @@ class ReductionScreen extends StatelessWidget {
       ),
       body: Center(
         child: ElevatedButton(
-          onPressed: () => _startFocusOverlay(context),
-          child: const Text('Activate FOCUS'),
+          onPressed: () => _isBubbleActive ? _stopFocusOverlay() : _startFocusOverlay(context),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _isBubbleActive ? Colors.grey : Colors.blue, // 활성화 상태에 따라 버튼 색상 설정
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 32), // 패딩 설정
+            textStyle: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Colors.white, // 텍스트 색상 설정
+            ),
+          ),
+          child: Text(_isBubbleActive ? 'FOCUS 비활성화' : 'FOCUS 활성화'), // 버튼 텍스트 변경
         ),
       ),
     );
@@ -24,7 +40,7 @@ class ReductionScreen extends StatelessWidget {
     // Overlay 권한 요청
     final isGranted = await DashBubble.instance.requestOverlayPermission();
     if (!isGranted) {
-      _showSnackBar(context, 'Overlay Permission is not Granted');
+      log('Overlay Permission is not Granted');
       return;
     }
 
@@ -33,10 +49,10 @@ class ReductionScreen extends StatelessWidget {
       bubbleIcon: 'github_bubble', // 사용할 아이콘
       startLocationX: 0,
       startLocationY: 100,
-      bubbleSize: 60,
+      bubbleSize: 110, // 버블 크기를 100으로 설정
       opacity: 1,
-      enableClose: true,
-      closeBehavior: CloseBehavior.following,
+      enableClose: true, // X 마크 표시를 활성화
+      closeBehavior: CloseBehavior.following, // Bubble이 이동할 때 X 마크가 따라다님
       distanceToClose: 100,
       enableAnimateToEdge: true,
       enableBottomShadow: true,
@@ -55,41 +71,43 @@ class ReductionScreen extends StatelessWidget {
       bubbleOptions: bubbleOptions,
       notificationOptions: notificationOptions,
       onTap: () {
-        _logMessage(context, 'Bubble Tapped');
+        _logMessage('Bubble Tapped');
       },
       onTapDown: (x, y) {
-        _logMessage(context, 'Bubble Tapped Down on: ${_getRoundedCoordinatesAsString(x, y)}');
+        _logMessage('Bubble Tapped Down on: ${_getRoundedCoordinatesAsString(x, y)}');
       },
       onTapUp: (x, y) {
-        _logMessage(context, 'Bubble Tapped Up on: ${_getRoundedCoordinatesAsString(x, y)}');
+        _logMessage('Bubble Tapped Up on: ${_getRoundedCoordinatesAsString(x, y)}');
       },
       onMove: (x, y) {
-        _logMessage(context, 'Bubble Moved to: ${_getRoundedCoordinatesAsString(x, y)}');
+        _logMessage('Bubble Moved to: ${_getRoundedCoordinatesAsString(x, y)}');
       },
     );
 
     if (hasStarted) {
-      _showSnackBar(context, 'Bubble Started');
+      setState(() {
+        _isBubbleActive = true; // 상태 업데이트
+      });
+      log('Bubble Started');
     } else {
-      _showSnackBar(context, 'Bubble has not Started');
+      log('Bubble has not Started');
     }
   }
 
-  void _logMessage(BuildContext context, String message) {
-    log(name: 'FOCUS Overlay', message);
-    _showSnackBar(context, message);
+  Future<void> _stopFocusOverlay() async {
+    await DashBubble.instance.stopBubble();
+    setState(() {
+      _isBubbleActive = false; // 상태 업데이트
+    });
+    log('Bubble Stopped');
   }
 
-  void _showSnackBar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+  void _logMessage(String message) {
+    log(name: 'FOCUS Overlay', message);
   }
 
   String _getRoundedCoordinatesAsString(double x, double y) {
     return '${x.toStringAsFixed(2)}, ${y.toStringAsFixed(2)}';
   }
 }
+
