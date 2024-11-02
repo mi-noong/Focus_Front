@@ -20,7 +20,7 @@ class _ReductionScreenState extends State<ReductionScreen> {
       ),
       body: Center(
         child: ElevatedButton(
-          onPressed: () => _toggleOverlay(),
+          onPressed: _toggleOverlay,
           style: ElevatedButton.styleFrom(
             backgroundColor: _isOverlayActive ? Colors.grey : Colors.blue,
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 32),
@@ -39,10 +39,15 @@ class _ReductionScreenState extends State<ReductionScreen> {
   Future<void> _toggleOverlay() async {
     if (_isOverlayActive) {
       await _stopFocusOverlay();
+      setState(() {
+        _isOverlayActive = false;
+      });
     } else {
       await _startFocusOverlay();
+      setState(() {
+        _isOverlayActive = true;
+      });
     }
-
   }
 
   Future<void> _startFocusOverlay() async {
@@ -58,8 +63,8 @@ class _ReductionScreenState extends State<ReductionScreen> {
 
     // 오버레이 시작
     await FlutterOverlayWindow.showOverlay(
-      height: 200, // 오버레이 높이
-      width: 200, // 오버레이 너비
+      height: 250, // 오버레이 높이
+      width: 250, // 오버레이 너비
       overlayTitle: "", // 제목 비워두기
       overlayContent: "", // 내용 비워두기
       enableDrag: true, // 드래그 가능 여부
@@ -74,3 +79,4 @@ class _ReductionScreenState extends State<ReductionScreen> {
     log('Overlay Stopped');
   }
 }
+
