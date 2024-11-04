@@ -1,6 +1,6 @@
 import 'dart:developer';
 import 'package:flutter/material.dart';
-import 'package:flutter_overlay_window/flutter_overlay_window.dart';
+import 'package:flutter/services.dart';
 
 class ReductionScreen extends StatefulWidget {
   const ReductionScreen({Key? key}) : super(key: key);
@@ -10,7 +10,8 @@ class ReductionScreen extends StatefulWidget {
 }
 
 class _ReductionScreenState extends State<ReductionScreen> {
-  bool _isOverlayActive = false; // 오버레이 활성화 상태 관리
+  bool _isOverlayActive = false;
+  static const platform = MethodChannel('com.example.focus/overlay');
 
   @override
   Widget build(BuildContext context) {
@@ -51,32 +52,20 @@ class _ReductionScreenState extends State<ReductionScreen> {
   }
 
   Future<void> _startFocusOverlay() async {
-    // 오버레이 권한 확인
-    final isGranted = await FlutterOverlayWindow.isPermissionGranted();
-    if (!isGranted) {
-      final permissionGranted = await FlutterOverlayWindow.requestPermission();
-      if (!permissionGranted!) {
-        log('Overlay Permission is not Granted');
-        return;
-      }
+    try {
+      await platform.invokeMethod('createOverlay');
+      log('Overlay Started');
+    } catch (e) {
+      print("Failed to create overlay: $e");
     }
-
-    // 오버레이 시작
-    await FlutterOverlayWindow.showOverlay(
-      height: 250, // 오버레이 높이
-      width: 250, // 오버레이 너비
-      overlayTitle: "", // 제목 비워두기
-      overlayContent: "", // 내용 비워두기
-      enableDrag: true, // 드래그 가능 여부
-      startPosition: OverlayPosition(100, 100), // 오버레이 시작 위치 설정
-    );
-
-    log('Overlay Started');
   }
 
   Future<void> _stopFocusOverlay() async {
-    await FlutterOverlayWindow.closeOverlay();
-    log('Overlay Stopped');
+    try {
+      await platform.invokeMethod('removeOverlay');
+      log('Overlay Stopped');
+    } catch (e) {
+      print("Failed to stop overlay: $e");
+    }
   }
 }
-
