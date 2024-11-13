@@ -33,6 +33,16 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.content.pm.PackageManager
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.view.inputmethod.InputMethodManager
+import android.view.inputmethod.InputConnection
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.view.KeyEvent
+import android.os.SystemClock
 
 class MainActivity : FlutterActivity() {
     private val CHANNEL = "com.example.focus/overlay"
@@ -58,6 +68,8 @@ class MainActivity : FlutterActivity() {
     private var contrastOverlayView: View? = null
     private var contrastControlView: View? = null
     private var isContrastMode: Boolean = false
+    private var RECORD_AUDIO_PERMISSION = 2
+    private lateinit var speechRecognizer: SpeechRecognizer
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -174,6 +186,10 @@ class MainActivity : FlutterActivity() {
                         toggleContrastOverlay()
                         popupWindow.dismiss()   
                     }
+                    "음성검색" -> {
+                        checkAudioPermissionAndStartRecognition()
+                        popupWindow.dismiss()
+                    }
                     else -> {
                         Toast.makeText(this, item.second, Toast.LENGTH_SHORT).show()
                         popupWindow.dismiss()
@@ -192,6 +208,98 @@ class MainActivity : FlutterActivity() {
         overlayView.getLocationOnScreen(location)
         popupWindow.showAtLocation(overlayView, Gravity.NO_GRAVITY, location[0], location[1] + overlayView.height)
     }
+
+    private fun checkAudioPermissionAndStartRecognition() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), RECORD_AUDIO_PERMISSION)
+        } else {
+            startSpeechRecognition()
+        }
+    } else {
+        startSpeechRecognition()
+        }
+    }
+
+private fun startSpeechRecognition() {
+    try {
+        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
+        val speechIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        speechIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        speechIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ko-KR")
+        
+        speechRecognizer.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {
+                Toast.makeText(this@MainActivity, "음성 인식을 시작합니다", Toast.LENGTH_SHORT).show()
+            }
+
+            override fun onResults(results: Bundle?) {
+                val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                if (!matches.isNullOrEmpty()) {
+                    val text = matches[0]
+                    try {
+                        // 시스템 클립보드를 통해 텍스트 복사
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        val clip = android.content.ClipData.newPlainText("speech_text", text)
+                        clipboard.setPrimaryClip(clip)
+            
+                        Toast.makeText(this@MainActivity, "텍스트가 복사되었습니다: $text", Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        Toast.makeText(this@MainActivity, "텍스트 입력 실패: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+
+            
+
+            override fun onError(error: Int) {
+                val message = when (error) {
+                    SpeechRecognizer.ERROR_AUDIO -> "오디오 에러"
+                    SpeechRecognizer.ERROR_CLIENT -> "클라이언트 에러"
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "권한 없음"
+                    SpeechRecognizer.ERROR_NETWORK -> "네트워크 에러"
+                    SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "네트워크 타임아웃"
+                    SpeechRecognizer.ERROR_NO_MATCH -> "음성을 인식할 수 없습니다"
+                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "음성 인식기가 바쁨"
+                    SpeechRecognizer.ERROR_SERVER -> "서버 에러"
+                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "음성 입력 시간 초과"
+                    else -> "알 수 없는 에러"
+                }
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+            }
+
+            // 필수 구현 메서드들
+            override fun onBeginningOfSpeech() {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+            override fun onPartialResults(partialResults: Bundle?) {}
+            override fun onRmsChanged(rmsdB: Float) {}
+        })
+
+        speechRecognizer.startListening(speechIntent)
+    } catch (e: Exception) {
+        Toast.makeText(this, "음성 인식 초기화 실패: ${e.message}", Toast.LENGTH_SHORT).show()
+    }
+}
+
+// onRequestPermissionsResult 추가
+override fun onRequestPermissionsResult(
+    requestCode: Int,
+    permissions: Array<out String>,
+    grantResults: IntArray
+) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    when (requestCode) {
+        RECORD_AUDIO_PERMISSION -> {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startSpeechRecognition()
+            } else {
+                Toast.makeText(this, "음성 인식을 위해서는 마이크 권한이 필요합니다", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+}
 
     private fun toggleContrastOverlay() {
     if (isContrastMode) {
